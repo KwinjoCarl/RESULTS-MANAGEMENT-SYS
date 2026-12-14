@@ -1,0 +1,79 @@
+<%- include('../partials/header') %>
+
+<div class="print-only print-header">
+  <h2>Academic Result</h2>
+  <p><%= user.name %> <%= user.surname %> &mdash; Reg. No: <%= user.reg_number %></p>
+  <p>
+    <%= result.subject_code %> &mdash; <%= result.subject_name %> &middot; <%= result.semester %>, <%= result.year %>
+    <% if (result.marks != null) { %> &middot; Marks: <%= result.marks %><% } %>
+    <% if (result.grade) { %> &middot; Grade: <%= result.grade %><% } %>
+  </p>
+</div>
+
+<header class="page-head no-print">
+  <div>
+    <h1><%= result.subject_code %> &mdash; <%= result.subject_name %></h1>
+    <p class="muted">
+      <%= result.semester %>, <%= result.year %>
+      <% if (result.marks != null) { %> &middot; Marks: <strong><%= result.marks %></strong><% } %>
+      <% if (result.grade) { %> &middot; <span class="badge grade-<%= result.grade.charAt(0).toUpperCase() %>"><%= result.grade %></span><% } %>
+    </p>
+  </div>
+  <div class="toolbar-actions">
+    <a href="/student" class="btn btn-ghost btn-sm">&larr; My results</a>
+    <% if (result.file_path) { %>
+      <a class="btn btn-outline btn-sm" href="/student/results/<%= result.id %>/file?download=1">Download</a>
+    <% } %>
+    <% if (docKind === 'pdf' || docKind === 'docx') { %>
+      <button type="button" class="btn btn-primary btn-sm" data-print>Print</button>
+    <% } %>
+  </div>
+</header>
+
+<section class="card pad doc-viewer-card">
+  <% if (docKind === 'pdf') { %>
+    <iframe id="doc-frame" class="doc-frame" src="/student/results/<%= result.id %>/file" title="Result document: <%= result.file_name %>"></iframe>
+  <% } else if (docKind === 'docx') { %>
+    <div id="docx-loading" class="docx-status">Loading document&hellip;</div>
+    <div id="docx-error" class="docx-status hidden">Could not display this document in the browser &mdash; please use the Download button above.</div>
+    <div id="docx-container" class="docx-container" data-src="/student/results/<%= result.id %>/file"></div>
+  <% } else if (docKind === 'doc') { %>
+    <div class="empty-state">
+      <p>This result is a legacy Word document (.doc), which cannot be previewed in the browser.</p>
+      <p><a class="btn btn-primary" href="/student/results/<%= result.id %>/file?download=1">Download <%= result.file_name %></a></p>
+    </div>
+  <% } else { %>
+    <div class="empty-state">
+      <p>No document is attached to this result yet.</p>
+      <p class="muted small">Your lecturer may not have uploaded the result document for this subject.</p>
+    </div>
+  <% } %>
+</section>
+
+<% if (docKind === 'docx') { %>
+<script src="/vendor/jszip.min.js"></script>
+<script src="/vendor/docx-preview.min.js"></script>
+<script>
+  (function () {
+    var container = document.getElementById('docx-container');
+    fetch(container.dataset.src)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.blob();
+      })
+      .then(function (blob) {
+        return window.docx.renderAsync(blob, container);
+      })
+      .then(function () {
+        document.getElementById('docx-loading').classList.add('hidden');
+      })
+      .catch(function (err) {
+        console.error('docx render failed:', err);
+        document.getElementById('docx-loading').classList.add('hidden');
+        document.getElementById('docx-error').classList.remove('hidden');
+      });
+  })();
+</script>
+<% } %>
+
+<%- include('../partials/footer') %>

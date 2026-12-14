@@ -1,0 +1,59 @@
+<%- include('../partials/header', { title: 'Edit Result' }) %>
+
+<div class="form-card card">
+  <h1 class="form-title">Edit result</h1>
+  <p class="form-sub">
+    <%= result.subject_code %> &mdash; <%= result.semester %>, <%= result.year %>
+  </p>
+
+  <form method="POST" action="/lecturer/results/<%= result.id %>/edit" enctype="multipart/form-data">
+    <div class="form-group">
+      <label for="subject_id">Subject</label>
+      <select id="subject_id" name="subject_id" required>
+        <% subjects.forEach((s) => { %>
+          <option value="<%= s.id %>" <%= result.subject_id == s.id ? 'selected' : '' %>><%= s.code %> &mdash; <%= s.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="year">Academic year</label>
+        <input type="text" id="year" name="year" value="<%= result.year %>" required>
+      </div>
+      <div class="form-group">
+        <label for="semester">Semester</label>
+        <select id="semester" name="semester" required>
+          <% semesters.forEach((s) => { %>
+            <option value="<%= s %>" <%= result.semester === s ? 'selected' : '' %>><%= s %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="marks">Marks (optional)</label>
+        <input type="number" id="marks" name="marks" min="0" max="100" step="0.5" value="<%= result.marks != null ? result.marks : '' %>">
+      </div>
+      <div class="form-group">
+        <label for="grade">Grade (optional)</label>
+        <input type="text" id="grade" name="grade" value="<%= result.grade %>" maxlength="4" placeholder="Auto from marks if blank">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="file">Result document</label>
+      <% if (result.file_name) { %>
+        <p class="hint current-file">Current file: <%= result.file_name %></p>
+      <% } else { %>
+        <p class="hint">No document attached yet.</p>
+      <% } %>
+      <input type="file" id="file" name="file" accept=".pdf,.doc,.docx">
+      <p class="hint">Leave empty to keep the current document. Only .pdf, .doc or .docx (max 10&nbsp;MB).</p>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save changes</button>
+      <a href="/lecturer" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,178 @@
+<%- include('../partials/header', { title: 'Lecturer Dashboard' }) %>
+
+<header class="page-head">
+  <div>
+    <h1>Lecturer Dashboard</h1>
+    <p class="muted">Welcome, <%= user.name %>. Upload individual result documents for your registered students, or manage the ones you've already uploaded.</p>
+  </div>
+</header>
+
+<div class="grid grid-2">
+  <section class="card pad" id="upload">
+    <h2>Upload an individual result</h2>
+    <p class="muted small">Each upload is a single student's result in <strong>PDF or Word</strong> format. Filter and pick the registered student it belongs to.</p>
+    <form method="POST" action="/lecturer/upload" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="student_search">Filter students</label>
+        <input type="text" id="student_search" placeholder="Type a name or registration number to filter" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="student_id">Registered student</label>
+        <select id="student_id" name="student_id" required>
+          <option value="" disabled <%= filters.student ? '' : 'selected' %>>-- choose a student --</option>
+          <% students.forEach((st) => { %>
+            <option value="<%= st.id %>" data-search="<%= (st.name + ' ' + st.surname + ' ' + st.reg_number).toLowerCase() %>" <%= filters.student == st.id ? 'selected' : '' %>>
+              <%= st.reg_number %> &mdash; <%= st.name %> <%= st.surname %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="subject_id">Subject</label>
+        <select id="subject_id" name="subject_id" required>
+          <option value="" disabled <%= filters.subject ? '' : 'selected' %>>-- choose a subject --</option>
+          <% subjects.forEach((s) => { %>
+            <option value="<%= s.id %>" <%= filters.subject == s.id ? 'selected' : '' %>><%= s.code %> &mdash; <%= s.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="year">Academic year</label>
+          <input type="text" id="year" name="year" placeholder="e.g. 2025/2026" required>
+        </div>
+        <div class="form-group">
+          <label for="semester">Semester</label>
+          <select id="semester" name="semester" required>
+            <% semesters.forEach((s) => { %><option value="<%= s %>"><%= s %></option><% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="marks">Marks (optional)</label>
+          <input type="number" id="marks" name="marks" min="0" max="100" step="0.5" placeholder="0&ndash;100">
+        </div>
+        <div class="form-group">
+          <label for="grade">Grade (optional)</label>
+          <input type="text" id="grade" name="grade" maxlength="4" placeholder="Auto from marks if blank">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="file">Result document</label>
+        <input type="file" id="file" name="file" accept=".pdf,.doc,.docx" required>
+        <p class="hint">Only .pdf, .doc or .docx files are accepted (max 10&nbsp;MB). Uploading again for the same student, subject, semester and year replaces the existing document.</p>
+      </div>
+      <button type="submit" class="btn btn-primary">Upload result</button>
+    </form>
+  </section>
+
+  <section class="card pad" id="subjects">
+    <h2>Subjects</h2>
+    <p class="muted small">Add a subject if it doesn't exist yet, then pick it in the upload form.</p>
+    <form method="POST" action="/lecturer/subject" class="subject-form">
+      <input type="text" name="name" placeholder="Subject name" required>
+      <input type="text" name="code" placeholder="Code" maxlength="15" required>
+      <button type="submit" class="btn btn-outline">Add subject</button>
+    </form>
+    <div class="chip-list">
+      <% subjects.forEach((s) => { %>
+        <span class="chip" title="<%= s.name %>"><strong><%= s.code %></strong> <%= s.name %></span>
+      <% }) %>
+    </div>
+  </section>
+</div>
+
+<section class="card pad" id="results">
+  <div class="toolbar">
+    <h2>My uploaded results <span class="count-pill"><%= results.length %></span></h2>
+  </div>
+
+  <form method="GET" action="/lecturer" class="filters">
+    <select name="student">
+      <option value="">All students</option>
+      <% studentOptions.forEach((st) => { %>
+        <option value="<%= st.id %>" <%= filters.student == st.id ? 'selected' : '' %>><%= st.reg_number %></option>
+      <% }) %>
+    </select>
+    <select name="subject">
+      <option value="">All subjects</option>
+      <% subjectOptions.forEach((s) => { %>
+        <option value="<%= s.id %>" <%= filters.subject == s.id ? 'selected' : '' %>><%= s.code %></option>
+      <% }) %>
+    </select>
+    <select name="semester">
+      <option value="">All semesters</option>
+      <% semesterOptions.forEach((s) => { %>
+        <option value="<%= s %>" <%= filters.semester === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+    <select name="year">
+      <option value="">All years</option>
+      <% yearOptions.forEach((y) => { %>
+        <option value="<%= y %>" <%= filters.year === y ? 'selected' : '' %>><%= y %></option>
+      <% }) %>
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline">Filter</button>
+    <a href="/lecturer#results" class="btn btn-sm btn-ghost">Clear</a>
+  </form>
+
+  <% if (results.length === 0) { %>
+    <div class="empty-state">
+      <p>No results uploaded yet<%= (filters.subject || filters.semester || filters.year || filters.student) ? ' for these filters' : '' %>.</p>
+      <p class="muted small">Use the upload form above to publish a student's individual result document.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Reg No.</th>
+            <th>Student</th>
+            <th>Subject</th>
+            <th>Year</th>
+            <th>Semester</th>
+            <th>Marks</th>
+            <th>Grade</th>
+            <th>Document</th>
+            <th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% results.forEach((r) => { %>
+            <tr>
+              <td><%= r.reg_number %></td>
+              <td><%= r.student_name %> <%= r.student_surname %></td>
+              <td><%= r.subject_code %> &mdash; <%= r.subject_name %></td>
+              <td><%= r.year %></td>
+              <td><%= r.semester %></td>
+              <td><%= r.marks != null ? r.marks : '—' %></td>
+              <td><% if (r.grade) { %><span class="badge grade-<%= r.grade.charAt(0).toUpperCase() %>"><%= r.grade %></span><% } else { %><span class="muted">—</span><% } %></td>
+              <td class="doc-cell">
+                <% if (r.file_name) { %>
+                  <span class="file-name" title="<%= r.file_name %>"><%= r.file_name %></span>
+                  <span class="doc-links">
+                    <% if (/\.pdf$/i.test(r.file_path)) { %>
+                      <a class="doc-link" href="/lecturer/results/<%= r.id %>/file" target="_blank" rel="noopener">View</a>
+                    <% } %>
+                    <a class="doc-link" href="/lecturer/results/<%= r.id %>/file?download=1">Download</a>
+                  </span>
+                <% } else { %>
+                  <span class="muted">—</span>
+                <% } %>
+              </td>
+              <td class="no-print actions-cell">
+                <a class="btn btn-sm btn-outline" href="/lecturer/results/<%= r.id %>/edit">Edit</a>
+                <form method="POST" action="/lecturer/results/<%= r.id %>/delete" class="inline-form" data-confirm="Delete this result for <%= r.student_name %> <%= r.student_surname %> (<%= r.reg_number %>, <%= r.subject_code %>, <%= r.semester %> <%= r.year %>)? The attached document will also be deleted.">
+                  <button type="submit" class="btn btn-sm btn-danger-outline">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

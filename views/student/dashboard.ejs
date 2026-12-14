@@ -1,0 +1,99 @@
+<%- include('../partials/header', { title: 'My Results' }) %>
+
+<div class="print-only print-header">
+  <h2>Academic Results</h2>
+  <p><%= user.name %> <%= user.surname %> &mdash; Reg. No: <%= user.reg_number %></p>
+</div>
+
+<header class="page-head no-print">
+  <div>
+    <h1>My Results</h1>
+    <p class="muted">Welcome, <%= user.name %>. Below are your published results &mdash; download the official documents or print this list. Only you can see them.</p>
+  </div>
+  <div class="stat-chips">
+    <div class="stat-chip"><span class="stat-num"><%= results.length %></span><span class="stat-label">results</span></div>
+    <% if (average !== null) { %>
+      <div class="stat-chip"><span class="stat-num"><%= average %>%</span><span class="stat-label">average</span></div>
+    <% } %>
+  </div>
+</header>
+
+<section class="card pad">
+  <form method="GET" action="/student" class="filters no-print">
+    <select name="subject">
+      <option value="">All subjects</option>
+      <% subjectOptions.forEach((s) => { %>
+        <option value="<%= s.id %>" <%= filters.subject == s.id ? 'selected' : '' %>><%= s.code %></option>
+      <% }) %>
+    </select>
+    <select name="semester">
+      <option value="">All semesters</option>
+      <% semesterOptions.forEach((s) => { %>
+        <option value="<%= s %>" <%= filters.semester === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+    <select name="year">
+      <option value="">All years</option>
+      <% yearOptions.forEach((y) => { %>
+        <option value="<%= y %>" <%= filters.year === y ? 'selected' : '' %>><%= y %></option>
+      <% }) %>
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline">Filter</button>
+    <a href="/student" class="btn btn-sm btn-ghost">Clear</a>
+  </form>
+
+  <div class="toolbar no-print">
+    <span class="muted small">Showing <%= results.length %> result(s)</span>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-primary btn-sm" data-print>Print results</button>
+    </div>
+  </div>
+
+  <% if (results.length === 0) { %>
+    <div class="empty-state">
+      <p>No results available yet<%= (filters.subject || filters.semester || filters.year) ? ' for these filters' : '' %>.</p>
+      <p class="muted small">Results will appear here once your lecturers upload them.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Subject</th>
+            <th>Year</th>
+            <th>Semester</th>
+            <th>Marks</th>
+            <th>Grade</th>
+            <th class="no-print">Result document</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% results.forEach((r) => { %>
+            <tr>
+              <td><%= r.subject_code %></td>
+              <td><%= r.subject_name %></td>
+              <td><%= r.year %></td>
+              <td><%= r.semester %></td>
+              <td><%= r.marks != null ? r.marks : '—' %></td>
+              <td><% if (r.grade) { %><span class="badge grade-<%= r.grade.charAt(0).toUpperCase() %>"><%= r.grade %></span><% } else { %><span class="muted">—</span><% } %></td>
+              <td class="doc-cell no-print">
+                <% if (r.file_name) { %>
+                  <span class="file-name" title="<%= r.file_name %>"><%= r.file_name %></span>
+                  <span class="doc-links">
+                    <a class="doc-link" href="/student/results/<%= r.id %>">View</a>
+                    <a class="doc-link" href="/student/results/<%= r.id %>/file?download=1">Download</a>
+                  </span>
+                <% } else { %>
+                  <span class="muted">—</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

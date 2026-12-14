@@ -1,0 +1,70 @@
+<%- include('../partials/header', { title: 'Bulk Upload' }) %>
+
+<header class="page-head">
+  <div>
+    <h1>Bulk upload results</h1>
+    <p class="muted">Upload a CSV of marks (and optionally a ZIP of result documents named by registration number, e.g. <strong>STU001.pdf</strong>), review the validation preview, then commit.</p>
+  </div>
+  <div class="toolbar-actions">
+    <a href="/lecturer" class="btn btn-ghost btn-sm">&larr; Dashboard</a>
+  </div>
+</header>
+
+<section class="card pad">
+  <h2>1. Choose your files</h2>
+  <p class="muted small">CSV columns: <code>reg_no, subject_code, academic_year, semester, marks, grade</code> &mdash; up to <%= maxRows %> rows. Provide <strong>marks</strong> (grade auto-calculated when left blank) or an explicit <strong>grade</strong>. ZIP documents are optional; rows still import without one.</p>
+  <form id="bulk-form" data-bulk>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="bulk-csv">Results CSV (.csv, max 2 MB)</label>
+        <input type="file" id="bulk-csv" name="csv" accept=".csv" required>
+      </div>
+      <div class="form-group">
+        <label for="bulk-zip">Documents ZIP (.zip, max 50 MB, optional)</label>
+        <input type="file" id="bulk-zip" name="zip" accept=".zip">
+        <p class="hint">Each document inside must be named by registration number: <code>STU001.pdf</code>, <code>STU002.docx</code>&hellip;</p>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-primary" id="bulk-preview-btn">Validate &amp; preview</button>
+      <a href="/lecturer" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+  <p class="hint hidden" id="bulk-status" aria-live="polite"></p>
+</section>
+
+<section class="card pad hidden" id="preview-section">
+  <h2>2. Validation preview</h2>
+  <div class="bulk-summary" id="bulk-summary"></div>
+  <div class="table-wrap">
+    <table id="preview-table">
+      <thead>
+        <tr>
+          <th>Line</th><th>Reg No.</th><th>Student</th><th>Subject</th><th>Year</th><th>Semester</th><th>Marks</th><th>Grade</th><th>Document</th><th>Outcome</th>
+        </tr>
+      </thead>
+      <tbody id="preview-body"></tbody>
+    </table>
+  </div>
+  <div class="form-group checkbox-row">
+    <label>
+      <input type="checkbox" id="bulk-publish">
+      Publish imported results immediately <span class="muted small">(otherwise they are saved as drafts visible only to you)</span>
+    </label>
+  </div>
+  <p class="hint" id="overwrite-note"></p>
+  <div class="form-actions">
+    <button type="button" class="btn btn-primary" id="bulk-commit-btn">Commit import</button>
+    <button type="button" class="btn btn-ghost" id="bulk-reset-btn">Start over</button>
+  </div>
+</section>
+
+<section class="card pad hidden" id="result-section">
+  <h2>3. Import complete</h2>
+  <div id="bulk-result"></div>
+  <a class="btn btn-primary" href="/lecturer#results">Go to my results</a>
+</section>
+
+<script type="application/json" id="bulk-config"><%- JSON.stringify({ maxRows }) %></script>
+
+<%- include('../partials/footer') %>

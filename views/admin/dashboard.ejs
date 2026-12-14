@@ -1,0 +1,218 @@
+<%- include('../partials/header', { title: 'Admin Dashboard' }) %>
+
+<header class="page-head">
+  <div>
+    <h1>Admin Dashboard</h1>
+    <p class="muted">Full oversight of all results, discrepancy reports, lecturer subject assignments and the audit trail.</p>
+  </div>
+  <div class="stat-chips">
+    <div class="stat-chip"><span class="stat-num"><%= stats.results %></span><span class="stat-label">results</span></div>
+    <div class="stat-chip"><span class="stat-num"><%= stats.students %></span><span class="stat-label">students</span></div>
+    <div class="stat-chip"><span class="stat-num"><%= stats.lecturers %></span><span class="stat-label">lecturers</span></div>
+    <div class="stat-chip"><span class="stat-num"><%= stats.drafts %></span><span class="stat-label">drafts</span></div>
+  </div>
+</header>
+
+<% if (reports.length) { %>
+<section class="card pad" id="reports">
+  <h2>Open discrepancy reports <span class="count-pill"><%= reports.length %></span></h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Student</th><th>Result</th><th>Message</th><th>Reported</th><th class="no-print">Action</th></tr>
+      </thead>
+      <tbody>
+        <% reports.forEach((rep) => { %>
+          <tr>
+            <td><%= rep.reg_number %> — <%= rep.student_name %> <%= rep.student_surname %></td>
+            <td><%= rep.subject_code %></td>
+            <td class="report-message"><%= rep.message %></td>
+            <td><%= fmtDateTime(rep.created_at) %></td>
+            <td class="no-print">
+              <form method="POST" action="/admin/discrepancies/<%= rep.id %>/resolve" class="inline-form" data-confirm="Mark this discrepancy as resolved?">
+                <button type="submit" class="btn btn-sm btn-outline">Resolve</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% } %>
+
+<section class="card pad" id="results">
+  <div class="toolbar">
+    <h2>All results <span class="count-pill"><%= total %></span></h2>
+    <span class="muted small"><% if (total) { %>Showing <%= (page - 1) * 20 + 1 %>&ndash;<%= Math.min(page * 20, total) %> of <%= total %><% } %></span>
+  </div>
+
+  <form method="GET" action="/admin" class="filters">
+    <input type="text" name="student" placeholder="Student ID" value="<%= filters.student %>" aria-label="Filter by student id">
+    <select name="subject" aria-label="Filter by subject">
+      <option value="">All subjects</option>
+      <% subjects.forEach((s) => { %>
+        <option value="<%= s.id %>" <%= filters.subject == s.id ? 'selected' : '' %>><%= s.code %></option>
+      <% }) %>
+    </select>
+    <select name="semester" aria-label="Filter by semester">
+      <option value="">All semesters</option>
+      <% semesterOptions.forEach((s) => { %>
+        <option value="<%= s %>" <%= filters.semester === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+    <select name="academic_year" aria-label="Filter by academic year">
+      <option value="">All years</option>
+      <% yearOptions.forEach((y) => { %>
+        <option value="<%= y %>" <%= filters.academic_year === y ? 'selected' : '' %>><%= y %></option>
+      <% }) %>
+    </select>
+    <select name="status" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      <% statusOptions.forEach((s) => { %>
+        <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline">Filter</button>
+    <a href="/admin#results" class="btn btn-sm btn-ghost">Clear</a>
+  </form>
+
+  <% if (results.length === 0) { %>
+    <div class="empty-state"><p>No results found for these filters.</p></div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <% [
+              ['reg_number', 'Reg No.'],
+              ['student', 'Student'],
+              ['lecturer', 'Lecturer'],
+              ['subject', 'Subject'],
+              ['academic_year', 'Year'],
+              ['semester', 'Semester'],
+              ['marks', 'Marks'],
+              ['status', 'Status'],
+              ['updated_at', 'Last updated'],
+            ].forEach(([col, label]) => { %>
+              <th aria-sort="<%= activeSort.col === col ? (activeSort.dir === 'asc' ? 'ascending' : 'descending') : 'none' %>">
+                <a class="sort-link" href="<%= sortUrl(col) %>"><%= label %><span class="sort-arrow"><%= activeSort.col === col ? (activeSort.dir === 'asc' ? ' ▲' : ' ▼') : '' %></span></a>
+              </th>
+            <% }) %>
+            <th>Document</th>
+            <th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% results.forEach((r) => { %>
+            <tr>
+              <td><%= r.reg_number %></td>
+              <td><%= r.student_name %> <%= r.student_surname %></td>
+              <td><%= r.lecturer_name %> <%= r.lecturer_surname %></td>
+              <td><%= r.subject_code %></td>
+              <td><%= r.academic_year %></td>
+              <td><%= r.semester %></td>
+              <td><%= r.marks != null ? r.marks : '—' %></td>
+              <td><span class="badge status-<%= r.status.toLowerCase() %>"><%= r.status %></span></td>
+              <td class="muted small"><%= fmtDateTime(r.updated_at) %></td>
+              <td class="doc-cell">
+                <% if (r.file_key) { %>
+                  <span class="doc-links">
+                    <% if (/\.pdf$/i.test(r.file_key)) { %>
+                      <a class="doc-link" href="/admin/results/<%= r.id %>/file" target="_blank" rel="noopener">View</a>
+                    <% } %>
+                    <a class="doc-link" href="/admin/results/<%= r.id %>/file?download=1">Download</a>
+                  </span>
+                <% } else { %><span class="muted">—</span><% } %>
+              </td>
+              <td class="no-print actions-cell">
+                <form method="POST" action="/admin/results/<%= r.id %>/status" class="inline-form">
+                  <input type="hidden" name="status" value="<%= r.status === 'Published' ? 'Draft' : 'Published' %>">
+                  <button type="submit" class="btn btn-sm btn-ghost"><%= r.status === 'Published' ? 'Unpublish' : 'Publish' %></button>
+                </form>
+                <form method="POST" action="/admin/results/<%= r.id %>/delete" class="inline-form" data-confirm="Delete this result permanently (including its document)?">
+                  <button type="submit" class="btn btn-sm btn-danger-outline">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (pages > 1) { %>
+      <nav class="pagination" aria-label="Results pages">
+        <% if (page > 1) { %><a class="btn btn-sm btn-outline" href="<%= pageUrl(page - 1) %>">&larr; Previous</a><% } %>
+        <span class="muted small">Page <%= page %> of <%= pages %></span>
+        <% if (page < pages) { %><a class="btn btn-sm btn-outline" href="<%= pageUrl(page + 1) %>">Next &rarr;</a><% } %>
+      </nav>
+    <% } %>
+  <% } %>
+</section>
+
+<section class="card pad" id="assignments">
+  <h2>Subject assignments</h2>
+  <p class="muted small">Lecturers can only upload results for subjects assigned here (plus any they create themselves).</p>
+  <form method="POST" action="/admin/assignments" class="filters">
+    <select name="lecturer_id" required aria-label="Lecturer">
+      <option value="" disabled selected>-- choose lecturer --</option>
+      <% lecturers.forEach((l) => { %>
+        <option value="<%= l.id %>"><%= l.name %> <%= l.surname %></option>
+      <% }) %>
+    </select>
+    <select name="subject_id" required aria-label="Subject">
+      <option value="" disabled selected>-- choose subject --</option>
+      <% subjects.forEach((s) => { %>
+        <option value="<%= s.id %>"><%= s.code %> — <%= s.name %></option>
+      <% }) %>
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline">Assign</button>
+  </form>
+  <% if (assignments.length) { %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Subject</th><th>Lecturer</th><th class="no-print">Action</th></tr></thead>
+        <tbody>
+          <% assignments.forEach((a) => { %>
+            <tr>
+              <td><strong><%= a.code %></strong> <%= a.subject_name %></td>
+              <td><%= a.lecturer_name %> <%= a.lecturer_surname %></td>
+              <td class="no-print">
+                <form method="POST" action="/admin/assignments/<%= a.id %>/remove" class="inline-form" data-confirm="Remove this assignment? The lecturer will no longer be able to upload results for <%= a.code %>.">
+                  <button type="submit" class="btn btn-sm btn-danger-outline">Remove</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<section class="card pad" id="audit">
+  <h2>Audit trail <span class="muted small">(latest <%= auditLogs.length %><%= auditLogs.length >= auditLimit ? '+' : '' %> events)</span></h2>
+  <% if (auditLogs.length === 0) { %>
+    <div class="empty-state"><p>No audit events yet.</p></div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>When</th><th>Actor</th><th>Action</th><th>Result #</th><th>Details</th></tr>
+        </thead>
+        <tbody>
+          <% auditLogs.forEach((log) => { %>
+            <tr>
+              <td class="muted small"><%= fmtDateTime(log.created_at) %></td>
+              <td><%= log.actor || '—' %></td>
+              <td><span class="badge action-<%= log.action.toLowerCase() %>"><%= log.action %></span></td>
+              <td><%= log.target_result_id != null ? '#' + log.target_result_id : '—' %></td>
+              <td class="audit-meta"><code><%= log.metadata %></code></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

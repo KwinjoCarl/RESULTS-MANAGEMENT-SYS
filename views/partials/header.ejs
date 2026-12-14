@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %> &middot; Results Portal</title>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/upgrade.css">
 </head>
 <body>
 <nav class="navbar">
@@ -16,7 +17,14 @@
         <a href="/register" class="<%= currentPath === '/register' ? 'active' : '' %>">Register</a>
         <a href="/login" class="<%= currentPath === '/login' ? 'active' : '' %>">Login</a>
       <% } else { %>
-        <a href="/dashboard" class="<%= currentPath.startsWith('/lecturer') || currentPath.startsWith('/student') ? 'active' : '' %>">Dashboard</a>
+        <% if (user.role === 'lecturer') { %>
+          <a href="/lecturer" class="<%= currentPath.startsWith('/lecturer') ? 'active' : '' %>">Dashboard</a>
+          <a href="/lecturer/bulk" class="<%= currentPath === '/lecturer/bulk' ? 'active' : '' %>">Bulk upload</a>
+        <% } else if (user.role === 'admin') { %>
+          <a href="/admin" class="<%= currentPath.startsWith('/admin') ? 'active' : '' %>">Admin dashboard</a>
+        <% } else { %>
+          <a href="/student" class="<%= currentPath.startsWith('/student') ? 'active' : '' %>">My results</a>
+        <% } %>
         <span class="user-chip">
           <%= user.name %> <%= user.surname %>
           <span class="role-tag role-<%= user.role %>"><%= user.role %></span>

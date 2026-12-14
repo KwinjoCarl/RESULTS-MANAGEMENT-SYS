@@ -1,0 +1,190 @@
+/* ============================================================
+   Results Portal — Phase 1–3 upgrade styles
+   (comboboxes, grading legend, upload progress, badges, modal,
+    semester cards, pagination, bulk preview, admin tables)
+   ============================================================ */
+
+/* ------------------------------------------------ utility */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  clip: rect(0 0 0 0); clip-path: inset(50%);
+  overflow: hidden; white-space: nowrap;
+}
+.hidden { display: none !important; }
+
+/* ------------------------------------------------ combobox */
+.combobox { position: relative; }
+.combobox input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.combobox-list {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 4px);
+  left: 0; right: 0;
+  margin: 0; padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d4d8e0;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.combobox-list li {
+  padding: 8px 12px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.combobox-list li:hover,
+.combobox-list li.active { background: #eef2ff; }
+.combobox-list li.combobox-empty {
+  color: #64748b;
+  cursor: default;
+  font-style: italic;
+}
+
+/* ------------------------------------------------ grading legend + preview */
+.grading-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: #475569;
+}
+.grading-legend .legend-title { font-weight: 600; color: #334155; }
+.grade-preview { min-height: 1.1em; color: #2563eb; font-weight: 500; }
+
+/* ------------------------------------------------ upload progress */
+.progress {
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+.progress-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #3b82f6, #2563eb);
+  border-radius: 999px;
+  transition: width 0.15s ease;
+}
+
+/* ------------------------------------------------ badges */
+.badge.status-draft {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+.badge.status-published {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.badge.report-open {
+  background: #fef9c3;
+  color: #854d0e;
+  border: 1px solid #fde047;
+}
+.badge.report-resolved {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.badge.action-create,
+.badge.action-publish { background: #dcfce7; color: #166534; }
+.badge.action-update { background: #dbeafe; color: #1e40af; }
+.badge.action-overwrite,
+.badge.action-unpublish { background: #ffedd5; color: #9a3412; }
+.badge.action-delete { background: #fee2e2; color: #991b1b; }
+
+/* ------------------------------------------------ sortable table headers */
+th a.sort-link {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+th a.sort-link:hover { color: #2563eb; }
+th[aria-sort="ascending"] a.sort-link,
+th[aria-sort="descending"] a.sort-link { color: #2563eb; }
+.sort-arrow { font-size: 0.7em; }
+
+/* ------------------------------------------------ pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+/* ------------------------------------------------ semester cards */
+.semester-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.semester-card h3 { margin: 0 0 8px; font-size: 1rem; }
+.semester-stats {
+  display: flex;
+  gap: 16px;
+  font-size: 0.9rem;
+  color: #475569;
+}
+.semester-stats strong { color: #0f172a; }
+
+/* ------------------------------------------------ discrepancy dialog */
+.dialog {
+  border: 1px solid #d4d8e0;
+  border-radius: 12px;
+  padding: 22px;
+  max-width: 480px;
+  width: min(92vw, 480px);
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+}
+.dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.dialog h3 { margin-top: 0; }
+.report-message { max-width: 320px; white-space: pre-wrap; }
+
+/* ------------------------------------------------ bulk upload */
+.bulk-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.bulk-summary .chip.ok { background: #dcfce7; color: #166534; }
+.bulk-summary .chip.warn { background: #fef9c3; color: #854d0e; }
+.bulk-summary .chip.bad { background: #fee2e2; color: #991b1b; }
+#preview-table tr.row-error td { background: #fef2f2; }
+#preview-table tr.row-ok td { background: #f6fef8; }
+#preview-table .outcome-cell { max-width: 260px; font-size: 0.82rem; }
+.checkbox-row label { display: flex; align-items: center; gap: 8px; }
+.warn-text { color: #9a3412; font-weight: 500; }
+.error-text { color: #b91c1c; font-weight: 500; }
+
+/* ------------------------------------------------ admin */
+.audit-meta {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+.audit-meta code {
+  background: #f8fafc;
+  padding: 2px 6px;
+  border-radius: 4px;
+}

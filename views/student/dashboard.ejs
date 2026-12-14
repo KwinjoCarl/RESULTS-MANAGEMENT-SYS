@@ -15,8 +15,26 @@
     <% if (average !== null) { %>
       <div class="stat-chip"><span class="stat-num"><%= average %>%</span><span class="stat-label">average</span></div>
     <% } %>
+    <% if (gpa !== null) { %>
+      <div class="stat-chip"><span class="stat-num"><%= gpa %></span><span class="stat-label">GPA</span></div>
+    <% } %>
   </div>
 </header>
+
+<% if (semesters.length) { %>
+<section class="semester-grid no-print" aria-label="Semester summaries">
+  <% semesters.forEach((sem) => { %>
+    <div class="card semester-card">
+      <h3><%= sem.semester %> &middot; <%= sem.academic_year %></h3>
+      <div class="semester-stats">
+        <span><strong><%= sem.average !== null ? sem.average + '%' : '—' %></strong> avg</span>
+        <span><strong><%= sem.gpa !== null ? sem.gpa : '—' %></strong> GPA</span>
+        <span><strong><%= sem.count %></strong> result<%= sem.count === 1 ? '' : 's' %></span>
+      </div>
+    </div>
+  <% }) %>
+</section>
+<% } %>
 
 <section class="card pad">
   <form method="GET" action="/student" class="filters no-print">
@@ -32,10 +50,10 @@
         <option value="<%= s %>" <%= filters.semester === s ? 'selected' : '' %>><%= s %></option>
       <% }) %>
     </select>
-    <select name="year">
+    <select name="academic_year">
       <option value="">All years</option>
       <% yearOptions.forEach((y) => { %>
-        <option value="<%= y %>" <%= filters.year === y ? 'selected' : '' %>><%= y %></option>
+        <option value="<%= y %>" <%= filters.academic_year === y ? 'selected' : '' %>><%= y %></option>
       <% }) %>
     </select>
     <button type="submit" class="btn btn-sm btn-outline">Filter</button>
@@ -51,8 +69,8 @@
 
   <% if (results.length === 0) { %>
     <div class="empty-state">
-      <p>No results available yet<%= (filters.subject || filters.semester || filters.year) ? ' for these filters' : '' %>.</p>
-      <p class="muted small">Results will appear here once your lecturers upload them.</p>
+      <p>No published results available yet<%= (filters.subject || filters.semester || filters.academic_year) ? ' for these filters' : '' %>.</p>
+      <p class="muted small">Results appear here once your lecturers publish them.</p>
     </div>
   <% } else { %>
     <div class="table-wrap">
@@ -65,7 +83,9 @@
             <th>Semester</th>
             <th>Marks</th>
             <th>Grade</th>
+            <th>Last updated</th>
             <th class="no-print">Result document</th>
+            <th class="no-print">Issue?</th>
           </tr>
         </thead>
         <tbody>
@@ -73,13 +93,14 @@
             <tr>
               <td><%= r.subject_code %></td>
               <td><%= r.subject_name %></td>
-              <td><%= r.year %></td>
+              <td><%= r.academic_year %></td>
               <td><%= r.semester %></td>
               <td><%= r.marks != null ? r.marks : '—' %></td>
               <td><% if (r.grade) { %><span class="badge grade-<%= r.grade.charAt(0).toUpperCase() %>"><%= r.grade %></span><% } else { %><span class="muted">—</span><% } %></td>
+              <td class="muted small"><%= fmtDateTime(r.updated_at) %></td>
               <td class="doc-cell no-print">
-                <% if (r.file_name) { %>
-                  <span class="file-name" title="<%= r.file_name %>"><%= r.file_name %></span>
+                <% if (r.file_key) { %>
+                  <span class="file-name" title="<%= r.original_filename %>"><%= r.original_filename %></span>
                   <span class="doc-links">
                     <a class="doc-link" href="/student/results/<%= r.id %>">View</a>
                     <a class="doc-link" href="/student/results/<%= r.id %>/file?download=1">Download</a>
@@ -88,6 +109,11 @@
                   <span class="muted">—</span>
                 <% } %>
               </td>
+              <td class="no-print">
+                <button type="button" class="btn btn-sm btn-ghost report-btn"
+                        data-report-result="<%= r.id %>"
+                        data-report-label="<%= r.subject_code %> (<%= r.semester %>, <%= r.academic_year %>)">Report a discrepancy</button>
+              </td>
             </tr>
           <% }) %>
         </tbody>
@@ -95,5 +121,45 @@
     </div>
   <% } %>
 </section>
+
+<% if (myReports.length) { %>
+<section class="card pad" id="my-reports">
+  <h2>My discrepancy reports</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Result</th><th>Message</th><th>Reported</th><th>Status</th><th>Resolved</th></tr>
+      </thead>
+      <tbody>
+        <% myReports.forEach((rep) => { %>
+          <tr>
+            <td><%= rep.subject_code %> — <%= rep.subject_name %> (<%= rep.semester %>, <%= rep.academic_year %>)</td>
+            <td class="report-message"><%= rep.message %></td>
+            <td class="muted small"><%= fmtDateTime(rep.created_at) %></td>
+            <td><span class="badge report-<%= rep.status %>"><%= rep.status %></span></td>
+            <td class="muted small"><%= rep.resolved_at ? fmtDateTime(rep.resolved_at) : '—' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% } %>
+
+<dialog id="discrepancy-dialog" class="dialog">
+  <form method="POST" action="" id="discrepancy-form">
+    <h3>Report a discrepancy</h3>
+    <p class="muted small" id="discrepancy-target"></p>
+    <div class="form-group">
+      <label for="discrepancy-message">What looks wrong?</label>
+      <textarea id="discrepancy-message" name="message" rows="4" required minlength="5" maxlength="2000"
+                placeholder="e.g. The marks on the document don't match the portal, or this isn't my document."></textarea>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Send report</button>
+      <button type="button" class="btn btn-ghost" data-close-dialog>Cancel</button>
+    </div>
+  </form>
+</dialog>
 
 <%- include('../partials/footer') %>
